@@ -1,0 +1,28 @@
+{
+  "name": "0090_kelolacut_pws",
+  "version": "1.0.0",
+  "description": "Backend REST API KelolaCut - Manajemen Keuangan dan Operasional Barbershop (Project Akhir Pengembangan Web Service).",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "nodemon index.js",
+    "test": "node --test"
+  },
+  "keywords": [],
+  "author": "Fathur Rahman",
+  "license": "ISC",
+  "dependencies": {
+    "@google/genai": "^3.12.0",
+    "bcrypt": "^6.0.0",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "express-validator": "^7.3.2",
+    "jsonwebtoken": "^9.0.3",
+    "multer": "^2.5.0",
+    "nodemon": "^3.1.14",
+    "pg": "^8.22.0",
+    "pg-hstore": "^2.3.4",
+    "sequelize": "^6.37.8",
+    "sequelize-cli": "^6.6.5"
+  }
+}
