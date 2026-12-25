@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KelolaCut — Asisten Barbershop</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="page-wrapper">
+    <div class="chat-container">
+      <header class="chat-header">
+        <div class="header-top">
+          <div class="brand">
+            <div class="brand-logo" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="6" cy="6" r="2.75" />
+                <circle cx="6" cy="18" r="2.75" />
+                <line x1="20" y1="4" x2="8.12" y2="15.88" />
+                <line x1="14.47" y1="14.48" x2="20" y2="20" />
+                <line x1="8.12" y1="8.12" x2="12" y2="12" />
+              </svg>
+            </div>
+            <span class="brand-name">KelolaCut</span>
+          </div>
+
+          <a href="/api-docs" class="docs-pill" target="_blank" rel="noopener noreferrer">
+            <span>Swagger API</span>
+            <span class="arrow">&rsaquo;</span>
+          </a>
+        </div>
+
+        <div class="header-hero">
+          <h1>Manage Your Barbershop Smarter</h1>
+          <p>Tanyakan seputar layanan KelolaCut, panduan penggunaan fitur, atau ringkasan kondisi operasional barbershop Anda.</p>
+        </div>
+      </header>
+
+      <main id="chat-box" class="chat-box">
+        <div class="message bot">
+          <div class="message-content">Halo, selamat datang Pak Owner. Saya asisten virtual KelolaCut yang siap membantu Anda.
+
+Silakan tanyakan seputar fitur pengelolaan barbershop, pencatatan keuangan, karyawan, stok barang, atau ringkasan aktivitas usaha Anda saat ini.</div>
+        </div>
+      </main>
+
+      <form id="chat-form" class="chat-form">
+        <input
+          type="text"
+          id="user-input"
+          placeholder="Tanyakan seputar fitur, keuangan, atau operasional barbershop..."
+          autocomplete="off"
+          required
+        />
+        <button type="submit">Kirim</button>
+      </form>
+    </div>
+
+    <footer class="page-caption">
+      KelolaCut &bull; Solusi Manajemen Keuangan &amp; Operasional Barbershop
+    </footer>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
