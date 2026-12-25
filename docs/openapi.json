@@ -1,0 +1,6345 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "API KelolaCut",
+    "version": "1.0.0",
+    "description": "REST API manajemen keuangan dan operasional barbershop (karyawan, gaji, inventaris, pemasukan, pengeluaran, dashboard, laporan).\n\nCara memakai: jalankan **Registrasi** (sekali) lalu **Login**, salin nilai `accessToken`, klik tombol **Authorize**, tempel tokennya, lalu coba endpoint lainnya. Seluruh endpoint bisnis hanya dapat diakses role `owner`. Token berlaku singkat; gunakan **/auth/refresh** untuk memperbaruinya."
+  },
+  "servers": [
+    {
+      "url": "/api",
+      "description": "Server aktif (localhost atau Vercel)"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Authentication"
+    },
+    {
+      "name": "Karyawan"
+    },
+    {
+      "name": "Inventaris"
+    },
+    {
+      "name": "Pemasukan"
+    },
+    {
+      "name": "Pengeluaran"
+    },
+    {
+      "name": "Pembayaran Gaji"
+    },
+    {
+      "name": "Dashboard"
+    },
+    {
+      "name": "Laporan"
+    }
+  ],
+  "paths": {
+    "/auth/register": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Registrasi akun Owner",
+        "operationId": "register",
+        "description": "Hanya satu akun Owner yang diperbolehkan. Role otomatis `owner`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              }
+            }
+          }
+        },
+        "security": [],
+        "responses": {
+          "201": {
+            "description": "Registrasi berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Registrasi berhasil."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/User"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Data yang dikirim tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Konfirmasi password tidak sama dengan password",
+                  "errors": [
+                    {
+                      "field": "nama",
+                      "message": "Konfirmasi password tidak sama dengan password"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Data bentrok dengan data yang sudah ada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Akun Owner sudah terdaftar."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Login",
+        "operationId": "login",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
+        },
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Login berhasil. Salin accessToken lalu klik tombol Authorize.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Login berhasil."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LoginData"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Data yang dikirim tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Email wajib diisi",
+                  "errors": [
+                    {
+                      "field": "nama",
+                      "message": "Email wajib diisi"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Email atau password salah.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Email atau password salah."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Perbarui access token",
+        "operationId": "refreshToken",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshRequest"
+              }
+            }
+          }
+        },
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Token baru berhasil dibuat.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Sesi diperbarui."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TokenData"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Data yang dikirim tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Refresh token wajib diisi",
+                  "errors": [
+                    {
+                      "field": "nama",
+                      "message": "Refresh token wajib diisi"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Refresh token tidak valid atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Sesi sudah berakhir. Silakan login kembali."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Logout",
+        "operationId": "logout",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Logout berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Logout berhasil."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authorization token tidak ditemukan."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Data akun yang sedang login",
+        "operationId": "me",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Data akun Owner.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Data akun Owner."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/User"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Data tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Akun tidak ditemukan."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authorization token tidak ditemukan."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/barbers": {
+      "get": {
+        "tags": [
+          "Karyawan"
+        ],
+        "summary": "Daftar karyawan",
+        "operationId": "getBarbers",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "Cari berdasarkan nama karyawan",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Filter status",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "aktif",
+                "nonaktif"
+              ]
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Daftar karyawan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Daftar karyawan."
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Barber"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authorization token tidak ditemukan."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role tidak memiliki akses (hanya owner).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Akses ditolak. Anda tidak memiliki hak untuk mengakses fitur ini."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Karyawan"
+        ],
+        "summary": "Tambah karyawan",
+        "operationId": "createBarber",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BarberCreate"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Karyawan berhasil ditambahkan. Gaji awal Rp3.000.000.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Karyawan berhasil ditambahkan."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Barber"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Data yang dikirim tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Nama karyawan wajib diisi",
+                  "errors": [
+                    {
+                      "field": "nama",
+                      "message": "Nama karyawan wajib diisi"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authorization token tidak ditemukan."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role tidak memiliki akses (hanya owner).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Akses ditolak. Anda tidak memiliki hak untuk mengakses fitur ini."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/barbers/{id}": {
+      "get": {
+        "tags": [
+          "Karyawan"
+        ],
+        "summary": "Detail karyawan",
+        "operationId": "getBarberById",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID karyawan",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Detail karyawan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Detail karyawan."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Barber"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Data tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Karyawan tidak ditemukan"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authorization token tidak ditemukan."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role tidak memiliki akses (hanya owner).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Akses ditolak. Anda tidak memiliki hak untuk mengakses fitur ini."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Karyawan"
+        ],
+        "summary": "Ubah data karyawan",
+        "operationId": "updateBarber",
+        "description": "Foto tidak diubah di sini. Gunakan endpoint upload foto.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID karyawan",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BarberUpdate"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Data karyawan diperbarui.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Data karyawan berhasil diperbarui."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Barber"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Data yang dikirim tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Nama karyawan wajib diisi",
+                  "errors": [
+                    {
+                      "field": "nama",
+                      "message": "Nama karyawan wajib diisi"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Data tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Karyawan tidak ditemukan"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authorization token tidak ditemukan."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role tidak memiliki akses (hanya owner).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Akses ditolak. Anda tidak memiliki hak untuk mengakses fitur ini."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Karyawan"
+        ],
+        "summary": "Hapus karyawan",
+        "operationId": "deleteBarber",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID karyawan",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dihapus permanen, atau dinonaktifkan bila punya riwayat gaji/pembayaran.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Karyawan berhasil dihapus."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DeleteBarberData"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Data tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Karyawan tidak ditemukan"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authorization token tidak ditemukan."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role tidak memiliki akses (hanya owner).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Akses ditolak. Anda tidak memiliki hak untuk mengakses fitur ini."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/barbers/{id}/status": {
+      "patch": {
+        "tags": [
+          "Karyawan"
+        ],
+        "summary": "Ubah status aktif karyawan",
+        "operationId": "updateBarberStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID karyawan",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatusRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Status diperbarui.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Status karyawan berhasil diperbarui."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Barber"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Data yang dikirim tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Status aktif wajib diisi",
+                  "errors": [
+                    {
+                      "field": "nama",
+                      "message": "Status aktif wajib diisi"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Data tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Karyawan tidak ditemukan"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authorization token tidak ditemukan."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role tidak memiliki akses (hanya owner).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Akses ditolak. Anda tidak memiliki hak untuk mengakses fitur ini."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/barbers/{id}/salary": {
+      "put": {
+        "tags": [
+          "Karyawan"
+        ],
+        "summary": "Ubah gaji karyawan",
+        "operationId": "changeBarberSalary",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID karyawan",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalaryChangeRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Gaji diubah dan berlaku mulai bulan berikutnya.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Gaji berhasil diubah dan berlaku mulai bulan berikutnya."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SalaryHistory"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Data yang dikirim tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Nominal gaji baru sama dengan gaji yang berlaku.",
+                  "errors": [
+                    {
+                      "field": "nama",
+                      "message": "Nominal gaji baru sama dengan gaji yang berlaku."
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Data tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Karyawan tidak ditemukan"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authorization token tidak ditemukan."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role tidak memiliki akses (hanya owner).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Akses ditolak. Anda tidak memiliki hak untuk mengakses fitur ini."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/barbers/{id}/salary-history": {
+      "get": {
+        "tags": [
+          "Karyawan"
+        ],
+        "summary": "Riwayat gaji karyawan",
+        "operationId": "getBarberSalaryHistory",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID karyawan",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Riwayat gaji.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Riwayat gaji karyawan."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SalaryHistoryData"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Data tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Karyawan tidak ditemukan"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authorization token tidak ditemukan."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role tidak memiliki akses (hanya owner).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Akses ditolak. Anda tidak memiliki hak untuk mengakses fitur ini."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/barbers/{id}/foto": {
+      "post": {
+        "tags": [
+          "Karyawan"
+        ],
+        "summary": "Upload atau ganti foto karyawan",
+        "operationId": "uploadBarberFoto",
+        "description": "Kirim `multipart/form-data` dengan field `foto`. Foto lama otomatis terhapus.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID karyawan",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/FotoUpload"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Foto berhasil diunggah.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Foto karyawan berhasil diunggah."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Barber"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "File tidak valid (format bukan JPG/PNG/WEBP, lebih dari 2 MB, atau field salah).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Ukuran foto maksimal 2 MB."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Data tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Karyawan tidak ditemukan"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Penyimpanan cloud gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Gagal menyimpan foto ke penyimpanan cloud."
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Penyimpanan foto belum dikonfigurasi di server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Penyimpanan foto belum dikonfigurasi di server."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authorization token tidak ditemukan."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role tidak memiliki akses (hanya owner).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Akses ditolak. Anda tidak memiliki hak untuk mengakses fitur ini."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Karyawan"
+        ],
+        "summary": "Hapus foto karyawan",
+        "operationId": "deleteBarberFoto",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID karyawan",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Foto dihapus.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Foto karyawan berhasil dihapus."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Barber"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Data tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Karyawan belum memiliki foto."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authorization token tidak ditemukan."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role tidak memiliki akses (hanya owner).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Akses ditolak. Anda tidak memiliki hak untuk mengakses fitur ini."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/inventory": {
+      "get": {
+        "tags": [
+          "Inventaris"
+        ],
+        "summary": "Daftar barang",
+        "operationId": "getItems",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "Cari berdasarkan nama atau kategori barang",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Filter status",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "aktif",
+                "nonaktif"
+              ]
+            }
+          },
+          {
+            "name": "stok_rendah",
+            "in": "query",
+            "required": false,
+            "description": "Isi `true` untuk hanya barang dengan stok rendah",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true"
+              ]
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Daftar barang.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Daftar barang."
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Item"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authorization token tidak ditemukan."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role tidak memiliki akses (hanya owner).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Akses ditolak. Anda tidak memiliki hak untuk mengakses fitur ini."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Inventaris"
+        ],
+        "summary": "Tambah barang",
+        "operationId": "createItem",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemCreate"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Barang ditambahkan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Barang berhasil ditambahkan."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Item"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Data yang dikirim tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Nama barang wajib diisi",
+                  "errors": [
+                    {
+                      "field": "nama",
+                      "message": "Nama barang wajib diisi"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Data bentrok dengan data yang sudah ada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Nama barang sudah digunakan."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authorization token tidak ditemukan."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role tidak memiliki akses (hanya owner).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Akses ditolak. Anda tidak memiliki hak untuk mengakses fitur ini."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/inventory/low-stock": {
+      "get": {
+        "tags": [
+          "Inventaris"
+        ],
+        "summary": "Daftar barang stok rendah",
+        "operationId": "getLowStockItems",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Barang dengan stok kurang dari atau sama dengan stok minimum.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Daftar barang stok rendah."
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Item"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authorization token tidak ditemukan."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role tidak memiliki akses (hanya owner).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Akses ditolak. Anda tidak memiliki hak untuk mengakses fitur ini."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/inventory/{id}": {
+      "get": {
+        "tags": [
+          "Inventaris"
+        ],
+        "summary": "Detail barang",
+        "operationId": "getItemById",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID barang",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Detail barang.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Detail barang."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Item"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Data tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Barang tidak ditemukan"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authorization token tidak ditemukan."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role tidak memiliki akses (hanya owner).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Akses ditolak. Anda tidak memiliki hak untuk mengakses fitur ini."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Inventaris"
+        ],
+        "summary": "Ubah data barang",
+        "operationId": "updateItem",
+        "description": "Jumlah stok tidak diubah di sini, hanya lewat stok masuk atau stok keluar.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID barang",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemUpdate"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Data barang diperbarui.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Data barang berhasil diperbarui."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Item"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Data yang dikirim tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Nama barang wajib diisi",
+                  "errors": [
+                    {
+                      "field": "nama",
+                      "message": "Nama barang wajib diisi"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Data tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Barang tidak ditemukan"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Data bentrok dengan data yang sudah ada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Nama barang sudah digunakan."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authorization token tidak ditemukan."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role tidak memiliki akses (hanya owner).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Akses ditolak. Anda tidak memiliki hak untuk mengakses fitur ini."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Inventaris"
+        ],
+        "summary": "Hapus barang",
+        "operationId": "deleteItem",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID barang",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dihapus permanen, atau dinonaktifkan bila punya riwayat stok.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Barang berhasil dihapus."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DeleteItemData"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Data tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Barang tidak ditemukan"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authorization token tidak ditemukan."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role tidak memiliki akses (hanya owner).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Akses ditolak. Anda tidak memiliki hak untuk mengakses fitur ini."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/inventory/{id}/stock-in": {
+      "post": {
+        "tags": [
+          "Inventaris"
+        ],
+        "summary": "Catat stok masuk",
+        "operationId": "stockIn",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID barang",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockInRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Stok masuk dicatat. Bila dari pembelian, pengeluaran dibuat otomatis.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Stok masuk berhasil dicatat."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/StockInData"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Data yang dikirim tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Jumlah stok masuk wajib diisi",
+                  "errors": [
+                    {
+                      "field": "nama",
+                      "message": "Jumlah stok masuk wajib diisi"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Data tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Barang tidak ditemukan"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authorization token tidak ditemukan."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role tidak memiliki akses (hanya owner).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Akses ditolak. Anda tidak memiliki hak untuk mengakses fitur ini."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/inventory/{id}/stock-out": {
+      "post": {
+        "tags": [
+          "Inventaris"
+        ],
+        "summary": "Catat stok keluar",
+        "operationId": "stockOut",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID barang",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockOutRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Stok keluar dicatat.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Stok keluar berhasil dicatat."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/StockOutData"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Data yang dikirim tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Stok tidak mencukupi. Stok tersedia: 3.",
+                  "errors": [
+                    {
+                      "field": "nama",
+                      "message": "Stok tidak mencukupi. Stok tersedia: 3."
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Data tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Barang tidak ditemukan"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authorization token tidak ditemukan."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role tidak memiliki akses (hanya owner).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Akses ditolak. Anda tidak memiliki hak untuk mengakses fitur ini."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/inventory/{id}/movements": {
+      "get": {
+        "tags": [
+          "Inventaris"
+        ],
+        "summary": "Riwayat pergerakan stok",
+        "operationId": "getItemMovements",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID barang",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Riwayat pergerakan stok.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Riwayat pergerakan stok."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MovementsData"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Data tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Barang tidak ditemukan"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authorization token tidak ditemukan."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role tidak memiliki akses (hanya owner).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Akses ditolak. Anda tidak memiliki hak untuk mengakses fitur ini."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/incomes": {
+      "get": {
+        "tags": [
+          "Pemasukan"
+        ],
+        "summary": "Daftar pemasukan",
+        "operationId": "getIncomes",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "Cari berdasarkan sumber pemasukan",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sumber",
+            "in": "query",
+            "required": false,
+            "description": "Filter sumber persis (tanpa membedakan huruf besar/kecil)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "description": "Tanggal awal (YYYY-MM-DD)",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "description": "Tanggal akhir (YYYY-MM-DD)",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Daftar pemasukan beserta total.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Daftar pemasukan."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/IncomeList"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Data yang dikirim tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Tanggal awal tidak boleh setelah tanggal akhir",
+                  "errors": [
+                    {
+                      "field": "nama",
+                      "message": "Tanggal awal tidak boleh setelah tanggal akhir"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authorization token tidak ditemukan."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role tidak memiliki akses (hanya owner).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Akses ditolak. Anda tidak memiliki hak untuk mengakses fitur ini."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Pemasukan"
+        ],
+        "summary": "Tambah pemasukan",
+        "operationId": "createIncome",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IncomeInput"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Pemasukan ditambahkan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Pemasukan berhasil ditambahkan."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Income"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Data yang dikirim tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Nominal pemasukan harus berupa angka lebih dari 0",
+                  "errors": [
+                    {
+                      "field": "nama",
+                      "message": "Nominal pemasukan harus berupa angka lebih dari 0"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authorization token tidak ditemukan."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role tidak memiliki akses (hanya owner).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Akses ditolak. Anda tidak memiliki hak untuk mengakses fitur ini."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/incomes/{id}": {
+      "get": {
+        "tags": [
+          "Pemasukan"
+        ],
+        "summary": "Detail pemasukan",
+        "operationId": "getIncomeById",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID pemasukan",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Detail pemasukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Detail pemasukan."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Income"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Data tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Data pemasukan tidak ditemukan"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authorization token tidak ditemukan."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role tidak memiliki akses (hanya owner).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Akses ditolak. Anda tidak memiliki hak untuk mengakses fitur ini."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Pemasukan"
+        ],
+        "summary": "Ubah pemasukan",
+        "operationId": "updateIncome",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID pemasukan",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IncomeInput"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pemasukan diperbarui.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Pemasukan berhasil diperbarui."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Income"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Data yang dikirim tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Sumber pemasukan wajib diisi",
+                  "errors": [
+                    {
+                      "field": "nama",
+                      "message": "Sumber pemasukan wajib diisi"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Data tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Data pemasukan tidak ditemukan"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authorization token tidak ditemukan."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role tidak memiliki akses (hanya owner).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Akses ditolak. Anda tidak memiliki hak untuk mengakses fitur ini."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Pemasukan"
+        ],
+        "summary": "Hapus pemasukan",
+        "operationId": "deleteIncome",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID pemasukan",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pemasukan dihapus.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Pemasukan berhasil dihapus."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DeleteIncomeData"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Data tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Data pemasukan tidak ditemukan"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authorization token tidak ditemukan."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role tidak memiliki akses (hanya owner).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Akses ditolak. Anda tidak memiliki hak untuk mengakses fitur ini."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/expenses/categories": {
+      "get": {
+        "tags": [
+          "Pengeluaran"
+        ],
+        "summary": "Daftar kategori pengeluaran",
+        "operationId": "getExpenseCategories",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Kategori yang boleh dipilih Owner.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Daftar kategori pengeluaran."
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "example": "Sewa"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authorization token tidak ditemukan."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role tidak memiliki akses (hanya owner).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Akses ditolak. Anda tidak memiliki hak untuk mengakses fitur ini."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/expenses": {
+      "get": {
+        "tags": [
+          "Pengeluaran"
+        ],
+        "summary": "Daftar pengeluaran",
+        "operationId": "getExpenses",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "Cari berdasarkan nama pengeluaran",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kategori",
+            "in": "query",
+            "required": false,
+            "description": "Filter kategori persis",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "description": "Tanggal awal (YYYY-MM-DD)",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "description": "Tanggal akhir (YYYY-MM-DD)",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Daftar pengeluaran beserta total.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Daftar pengeluaran."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ExpenseList"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Data yang dikirim tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Tanggal awal tidak boleh setelah tanggal akhir",
+                  "errors": [
+                    {
+                      "field": "nama",
+                      "message": "Tanggal awal tidak boleh setelah tanggal akhir"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authorization token tidak ditemukan."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role tidak memiliki akses (hanya owner).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Akses ditolak. Anda tidak memiliki hak untuk mengakses fitur ini."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Pengeluaran"
+        ],
+        "summary": "Tambah pengeluaran",
+        "operationId": "createExpense",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpenseInput"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Pengeluaran ditambahkan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Pengeluaran berhasil ditambahkan."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Expense"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Data yang dikirim tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Kategori Gaji hanya dibuat oleh sistem melalui Pembayaran Gaji",
+                  "errors": [
+                    {
+                      "field": "nama",
+                      "message": "Kategori Gaji hanya dibuat oleh sistem melalui Pembayaran Gaji"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authorization token tidak ditemukan."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role tidak memiliki akses (hanya owner).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Akses ditolak. Anda tidak memiliki hak untuk mengakses fitur ini."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/expenses/{id}": {
+      "get": {
+        "tags": [
+          "Pengeluaran"
+        ],
+        "summary": "Detail pengeluaran",
+        "operationId": "getExpenseById",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID pengeluaran",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Detail pengeluaran.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Detail pengeluaran."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Expense"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Data tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Data pengeluaran tidak ditemukan"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authorization token tidak ditemukan."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role tidak memiliki akses (hanya owner).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Akses ditolak. Anda tidak memiliki hak untuk mengakses fitur ini."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Pengeluaran"
+        ],
+        "summary": "Ubah pengeluaran",
+        "operationId": "updateExpense",
+        "description": "Pengeluaran dari pembelian stok hanya boleh diubah nominal, tanggal, metode, dan keterangannya.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID pengeluaran",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpenseInput"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pengeluaran diperbarui.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Pengeluaran berhasil diperbarui."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Expense"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Data yang dikirim tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Nominal pengeluaran wajib diisi",
+                  "errors": [
+                    {
+                      "field": "nama",
+                      "message": "Nominal pengeluaran wajib diisi"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Pengeluaran gaji tidak boleh diubah, atau role tidak berhak.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Pengeluaran gaji tidak dapat diubah. Kelola melalui Pembayaran Gaji."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Data tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Data pengeluaran tidak ditemukan"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authorization token tidak ditemukan."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Pengeluaran"
+        ],
+        "summary": "Hapus pengeluaran",
+        "operationId": "deleteExpense",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID pengeluaran",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pengeluaran dihapus.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Pengeluaran berhasil dihapus."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DeleteExpenseData"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Pengeluaran terhubung gaji/stok tidak boleh dihapus langsung, atau role tidak berhak.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Pengeluaran gaji tidak dapat dihapus. Kelola melalui Pembayaran Gaji."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Data tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Data pengeluaran tidak ditemukan"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authorization token tidak ditemukan."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/salary-payments/overview": {
+      "get": {
+        "tags": [
+          "Pembayaran Gaji"
+        ],
+        "summary": "Status pembayaran gaji per periode",
+        "operationId": "getSalaryOverview",
+        "parameters": [
+          {
+            "name": "periode",
+            "in": "query",
+            "required": true,
+            "description": "Periode gaji, format YYYY-MM",
+            "schema": {
+              "type": "string",
+              "example": "2026-03",
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Karyawan beserta gaji berlaku dan status pembayaran periode tersebut.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Status pembayaran gaji per periode."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SalaryOverview"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Data yang dikirim tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Periode gaji wajib diisi",
+                  "errors": [
+                    {
+                      "field": "nama",
+                      "message": "Periode gaji wajib diisi"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authorization token tidak ditemukan."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role tidak memiliki akses (hanya owner).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Akses ditolak. Anda tidak memiliki hak untuk mengakses fitur ini."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/salary-payments": {
+      "post": {
+        "tags": [
+          "Pembayaran Gaji"
+        ],
+        "summary": "Catat pembayaran gaji",
+        "operationId": "createSalaryPayment",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalaryPaymentCreate"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Pembayaran dicatat dan pengeluaran Gaji dibuat otomatis.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Pembayaran gaji berhasil dicatat."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SalaryPaymentCreated"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Data yang dikirim tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Periode harus berformat YYYY-MM",
+                  "errors": [
+                    {
+                      "field": "nama",
+                      "message": "Periode harus berformat YYYY-MM"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Data tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Karyawan tidak ditemukan"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Data bentrok dengan data yang sudah ada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Pembayaran gaji untuk karyawan dan periode ini sudah tercatat."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authorization token tidak ditemukan."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role tidak memiliki akses (hanya owner).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Akses ditolak. Anda tidak memiliki hak untuk mengakses fitur ini."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Pembayaran Gaji"
+        ],
+        "summary": "Riwayat pembayaran gaji",
+        "operationId": "getSalaryPayments",
+        "parameters": [
+          {
+            "name": "periode",
+            "in": "query",
+            "required": false,
+            "description": "Filter periode (YYYY-MM)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "barberId",
+            "in": "query",
+            "required": false,
+            "description": "Filter ID karyawan",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "Cari berdasarkan nama karyawan",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Riwayat pembayaran beserta total.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Riwayat pembayaran gaji."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SalaryPaymentList"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Data yang dikirim tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Periode harus berformat YYYY-MM",
+                  "errors": [
+                    {
+                      "field": "nama",
+                      "message": "Periode harus berformat YYYY-MM"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authorization token tidak ditemukan."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role tidak memiliki akses (hanya owner).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Akses ditolak. Anda tidak memiliki hak untuk mengakses fitur ini."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/salary-payments/{id}": {
+      "get": {
+        "tags": [
+          "Pembayaran Gaji"
+        ],
+        "summary": "Detail pembayaran gaji",
+        "operationId": "getSalaryPaymentById",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID pembayaran gaji",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Detail pembayaran gaji.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Detail pembayaran gaji."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SalaryPayment"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Data tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Pembayaran gaji tidak ditemukan"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authorization token tidak ditemukan."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role tidak memiliki akses (hanya owner).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Akses ditolak. Anda tidak memiliki hak untuk mengakses fitur ini."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Pembayaran Gaji"
+        ],
+        "summary": "Ubah tanggal pembayaran gaji",
+        "operationId": "updateSalaryPayment",
+        "description": "Nominal dan periode tidak dapat diubah agar riwayat gaji tetap benar.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID pembayaran gaji",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalaryPaymentUpdate"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tanggal diperbarui (tanggal pada pengeluaran Gaji ikut berubah).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Tanggal pembayaran gaji berhasil diperbarui."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SalaryPayment"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Data yang dikirim tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Tanggal pembayaran wajib diisi",
+                  "errors": [
+                    {
+                      "field": "nama",
+                      "message": "Tanggal pembayaran wajib diisi"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Data tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Pembayaran gaji tidak ditemukan"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authorization token tidak ditemukan."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role tidak memiliki akses (hanya owner).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Akses ditolak. Anda tidak memiliki hak untuk mengakses fitur ini."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Pembayaran Gaji"
+        ],
+        "summary": "Batalkan pembayaran gaji",
+        "operationId": "deleteSalaryPayment",
+        "description": "Karyawan kembali berstatus Belum Dibayar untuk periode tersebut.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID pembayaran gaji",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pembayaran dibatalkan dan pengeluaran Gaji ikut dihapus.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Pembayaran gaji dibatalkan dan pengeluaran gaji ikut dihapus."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DeleteSalaryPaymentData"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Data tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Pembayaran gaji tidak ditemukan"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authorization token tidak ditemukan."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role tidak memiliki akses (hanya owner).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Akses ditolak. Anda tidak memiliki hak untuk mengakses fitur ini."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dashboard": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "summary": "Ringkasan dashboard",
+        "operationId": "getDashboard",
+        "parameters": [
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "description": "Tanggal awal (YYYY-MM-DD), harus dikirim bersama end",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "description": "Tanggal akhir (YYYY-MM-DD)",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "preset",
+            "in": "query",
+            "required": false,
+            "description": "Jika start/end kosong: bulan_ini (bawaan) atau tahun_ini",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "bulan_ini",
+                "tahun_ini"
+              ]
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Total pemasukan, pengeluaran, keuntungan, ringkasan gaji, stok rendah, dan grafik pendapatan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Ringkasan Dashboard."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Dashboard"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Data yang dikirim tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Tanggal awal dan tanggal akhir harus diisi bersamaan",
+                  "errors": [
+                    {
+                      "field": "nama",
+                      "message": "Tanggal awal dan tanggal akhir harus diisi bersamaan"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authorization token tidak ditemukan."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role tidak memiliki akses (hanya owner).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Akses ditolak. Anda tidak memiliki hak untuk mengakses fitur ini."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reports": {
+      "get": {
+        "tags": [
+          "Laporan"
+        ],
+        "summary": "Laporan keuangan per periode",
+        "operationId": "getReport",
+        "parameters": [
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "description": "Tanggal awal (YYYY-MM-DD), harus dikirim bersama end",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "description": "Tanggal akhir (YYYY-MM-DD)",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "preset",
+            "in": "query",
+            "required": false,
+            "description": "Jika start/end kosong: bulan_ini (bawaan) atau tahun_ini",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "bulan_ini",
+                "tahun_ini"
+              ]
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pemasukan, pengeluaran, pembayaran gaji, dan ringkasan periode.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Laporan berdasarkan periode."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Report"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Data yang dikirim tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Tanggal awal dan tanggal akhir harus diisi bersamaan",
+                  "errors": [
+                    {
+                      "field": "nama",
+                      "message": "Tanggal awal dan tanggal akhir harus diisi bersamaan"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authorization token tidak ditemukan."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role tidak memiliki akses (hanya owner).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Akses ditolak. Anda tidak memiliki hak untuk mengakses fitur ini."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan server atau inisialisasi database gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Terjadi kesalahan pada server. Silakan coba lagi."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "Message": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": false
+          },
+          "message": {
+            "type": "string",
+            "example": "Pesan"
+          }
+        }
+      },
+      "ValidationError": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": false
+          },
+          "message": {
+            "type": "string",
+            "example": "Nama karyawan wajib diisi"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field": {
+                  "type": "string",
+                  "example": "nama"
+                },
+                "message": {
+                  "type": "string",
+                  "example": "Nama karyawan wajib diisi"
+                }
+              }
+            }
+          }
+        },
+        "required": [
+          "success",
+          "message"
+        ],
+        "description": "Daftar `errors` hanya ada pada kegagalan validasi input; pelanggaran aturan bisnis hanya berisi `message`."
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "properties": {
+          "nama": {
+            "type": "string",
+            "example": "Fathur Rahman",
+            "maxLength": 100
+          },
+          "email": {
+            "type": "string",
+            "example": "owner@kelolacut.com",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "example": "rahasia123",
+            "minLength": 6
+          },
+          "konfirmasi_password": {
+            "type": "string",
+            "example": "rahasia123"
+          }
+        },
+        "required": [
+          "nama",
+          "email",
+          "password",
+          "konfirmasi_password"
+        ]
+      },
+      "LoginRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "owner@kelolacut.com",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "example": "rahasia123"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "RefreshRequest": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "example": "eyJhbGciOi..."
+          }
+        },
+        "required": [
+          "refreshToken"
+        ]
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "id_user": {
+            "type": "integer",
+            "example": 1
+          },
+          "nama": {
+            "type": "string",
+            "example": "Fathur Rahman"
+          },
+          "email": {
+            "type": "string",
+            "example": "owner@kelolacut.com"
+          },
+          "role": {
+            "type": "string",
+            "example": "owner"
+          }
+        }
+      },
+      "LoginData": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/User"
+          },
+          "accessToken": {
+            "type": "string",
+            "example": "eyJhbGciOi..."
+          },
+          "refreshToken": {
+            "type": "string",
+            "example": "eyJhbGciOi..."
+          }
+        }
+      },
+      "TokenData": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "example": "eyJhbGciOi..."
+          },
+          "refreshToken": {
+            "type": "string",
+            "example": "eyJhbGciOi..."
+          }
+        }
+      },
+      "Barber": {
+        "type": "object",
+        "properties": {
+          "id_barber": {
+            "type": "integer",
+            "example": 1
+          },
+          "id_user": {
+            "type": "integer",
+            "example": 1
+          },
+          "nama": {
+            "type": "string",
+            "example": "Budi Santoso"
+          },
+          "no_telepon": {
+            "type": "string",
+            "example": "081234567890",
+            "nullable": true
+          },
+          "alamat": {
+            "type": "string",
+            "example": "Jl. Kenanga No. 5",
+            "nullable": true
+          },
+          "foto": {
+            "type": "string",
+            "example": "https://xxxx.supabase.co/storage/v1/object/public/foto/barbers/barber-1-1.png",
+            "nullable": true
+          },
+          "tanggal_bergabung": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-01-10"
+          },
+          "gaji_sekarang": {
+            "type": "number",
+            "example": 3000000
+          },
+          "status_aktif": {
+            "type": "boolean",
+            "example": true
+          }
+        }
+      },
+      "BarberCreate": {
+        "type": "object",
+        "properties": {
+          "nama": {
+            "type": "string",
+            "example": "Budi Santoso",
+            "maxLength": 100
+          },
+          "no_telepon": {
+            "type": "string",
+            "example": "081234567890",
+            "description": "Angka 8 sampai 15 digit"
+          },
+          "alamat": {
+            "type": "string",
+            "example": "Jl. Kenanga No. 5"
+          },
+          "tanggal_bergabung": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-01-10"
+          }
+        },
+        "required": [
+          "nama",
+          "tanggal_bergabung"
+        ]
+      },
+      "BarberUpdate": {
+        "type": "object",
+        "properties": {
+          "nama": {
+            "type": "string",
+            "example": "Budi Santoso",
+            "maxLength": 100
+          },
+          "no_telepon": {
+            "type": "string",
+            "example": "081234567890"
+          },
+          "alamat": {
+            "type": "string",
+            "example": "Jl. Kenanga No. 5"
+          },
+          "tanggal_bergabung": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-01-10"
+          },
+          "status_aktif": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "nama",
+          "tanggal_bergabung"
+        ]
+      },
+      "StatusRequest": {
+        "type": "object",
+        "properties": {
+          "status_aktif": {
+            "type": "boolean",
+            "example": false
+          }
+        },
+        "required": [
+          "status_aktif"
+        ]
+      },
+      "SalaryChangeRequest": {
+        "type": "object",
+        "properties": {
+          "gaji_baru": {
+            "type": "number",
+            "example": 3300000,
+            "minimum": 0,
+            "exclusiveMinimum": true
+          },
+          "tanggal_perubahan": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-01-20",
+            "description": "Opsional, bawaan hari ini. Gaji baru berlaku mulai tanggal 1 bulan berikutnya."
+          }
+        },
+        "required": [
+          "gaji_baru"
+        ]
+      },
+      "SalaryHistory": {
+        "type": "object",
+        "properties": {
+          "id_salary_history": {
+            "type": "integer",
+            "example": 1
+          },
+          "id_barber": {
+            "type": "integer",
+            "example": 1
+          },
+          "gaji_sebelumnya": {
+            "type": "number",
+            "example": 3000000
+          },
+          "gaji_baru": {
+            "type": "number",
+            "example": 3300000
+          },
+          "tanggal_perubahan": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-01-20"
+          },
+          "tanggal_berlaku": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-02-01"
+          }
+        }
+      },
+      "SalaryHistoryData": {
+        "type": "object",
+        "properties": {
+          "id_barber": {
+            "type": "integer",
+            "example": 1
+          },
+          "nama": {
+            "type": "string",
+            "example": "Budi Santoso"
+          },
+          "gaji_berlaku": {
+            "type": "number",
+            "example": 3300000
+          },
+          "riwayat": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalaryHistory"
+            }
+          }
+        }
+      },
+      "FotoUpload": {
+        "type": "object",
+        "properties": {
+          "foto": {
+            "type": "string",
+            "format": "binary",
+            "description": "File gambar JPG, PNG, atau WEBP, maksimal 2 MB"
+          }
+        },
+        "required": [
+          "foto"
+        ]
+      },
+      "DeleteBarberData": {
+        "type": "object",
+        "properties": {
+          "id_barber": {
+            "type": "integer",
+            "example": 1
+          },
+          "dinonaktifkan": {
+            "type": "boolean",
+            "example": false
+          }
+        }
+      },
+      "Item": {
+        "type": "object",
+        "properties": {
+          "id_item": {
+            "type": "integer",
+            "example": 1
+          },
+          "id_user": {
+            "type": "integer",
+            "example": 1
+          },
+          "nama_barang": {
+            "type": "string",
+            "example": "Pomade"
+          },
+          "kategori": {
+            "type": "string",
+            "example": "Produk",
+            "nullable": true
+          },
+          "jumlah_stok": {
+            "type": "integer",
+            "example": 9
+          },
+          "satuan": {
+            "type": "string",
+            "example": "pcs",
+            "nullable": true
+          },
+          "harga_beli": {
+            "type": "number",
+            "example": 50000
+          },
+          "stok_minimum": {
+            "type": "integer",
+            "example": 5
+          },
+          "status_aktif": {
+            "type": "boolean",
+            "example": true
+          },
+          "stok_rendah": {
+            "type": "boolean",
+            "example": false
+          }
+        }
+      },
+      "ItemCreate": {
+        "type": "object",
+        "properties": {
+          "nama_barang": {
+            "type": "string",
+            "example": "Pomade",
+            "maxLength": 150
+          },
+          "kategori": {
+            "type": "string",
+            "example": "Produk"
+          },
+          "satuan": {
+            "type": "string",
+            "example": "pcs"
+          },
+          "harga_beli": {
+            "type": "number",
+            "example": 50000,
+            "minimum": 0
+          },
+          "stok_minimum": {
+            "type": "integer",
+            "example": 5,
+            "minimum": 0
+          },
+          "jumlah_stok": {
+            "type": "integer",
+            "example": 3,
+            "minimum": 0,
+            "description": "Stok awal (opsional)"
+          }
+        },
+        "required": [
+          "nama_barang"
+        ]
+      },
+      "ItemUpdate": {
+        "type": "object",
+        "properties": {
+          "nama_barang": {
+            "type": "string",
+            "example": "Pomade Premium",
+            "maxLength": 150
+          },
+          "kategori": {
+            "type": "string",
+            "example": "Produk"
+          },
+          "satuan": {
+            "type": "string",
+            "example": "pcs"
+          },
+          "harga_beli": {
+            "type": "number",
+            "example": 60000,
+            "minimum": 0
+          },
+          "stok_minimum": {
+            "type": "integer",
+            "example": 5,
+            "minimum": 0
+          },
+          "status_aktif": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "nama_barang"
+        ]
+      },
+      "StockInRequest": {
+        "type": "object",
+        "properties": {
+          "jumlah": {
+            "type": "integer",
+            "example": 10,
+            "minimum": 1
+          },
+          "tanggal": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-03-10"
+          },
+          "catatan": {
+            "type": "string",
+            "example": "Beli dari supplier"
+          },
+          "dari_pembelian": {
+            "type": "boolean",
+            "example": true
+          },
+          "harga_beli_satuan": {
+            "type": "number",
+            "example": 50000,
+            "description": "Dipakai bila dari_pembelian true; bawaan harga beli barang"
+          },
+          "metode_pembayaran": {
+            "type": "string",
+            "example": "Cash"
+          }
+        },
+        "required": [
+          "jumlah"
+        ]
+      },
+      "StockOutRequest": {
+        "type": "object",
+        "properties": {
+          "jumlah": {
+            "type": "integer",
+            "example": 4,
+            "minimum": 1
+          },
+          "tanggal": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-03-12"
+          },
+          "catatan": {
+            "type": "string",
+            "example": "Dipakai pelanggan"
+          }
+        },
+        "required": [
+          "jumlah"
+        ]
+      },
+      "StockMovement": {
+        "type": "object",
+        "properties": {
+          "id_movement": {
+            "type": "integer",
+            "example": 1
+          },
+          "id_item": {
+            "type": "integer",
+            "example": 1
+          },
+          "id_expense": {
+            "type": "integer",
+            "example": 3,
+            "nullable": true
+          },
+          "jenis_pergerakan": {
+            "type": "string",
+            "example": "Masuk",
+            "enum": [
+              "Masuk",
+              "Keluar"
+            ]
+          },
+          "jumlah": {
+            "type": "integer",
+            "example": 10
+          },
+          "tanggal": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-03-10"
+          },
+          "catatan": {
+            "type": "string",
+            "example": "Beli dari supplier",
+            "nullable": true
+          }
+        }
+      },
+      "ExpenseRecord": {
+        "type": "object",
+        "properties": {
+          "id_expense": {
+            "type": "integer",
+            "example": 1
+          },
+          "id_user": {
+            "type": "integer",
+            "example": 1
+          },
+          "nama_pengeluaran": {
+            "type": "string",
+            "example": "Sewa Maret"
+          },
+          "kategori": {
+            "type": "string",
+            "example": "Sewa"
+          },
+          "jumlah": {
+            "type": "number",
+            "example": 1500000
+          },
+          "tanggal": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-03-02"
+          },
+          "metode_pembayaran": {
+            "type": "string",
+            "example": "Transfer",
+            "nullable": true
+          },
+          "catatan": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "Expense": {
+        "type": "object",
+        "properties": {
+          "id_expense": {
+            "type": "integer",
+            "example": 1
+          },
+          "id_user": {
+            "type": "integer",
+            "example": 1
+          },
+          "nama_pengeluaran": {
+            "type": "string",
+            "example": "Sewa Maret"
+          },
+          "kategori": {
+            "type": "string",
+            "example": "Sewa"
+          },
+          "jumlah": {
+            "type": "number",
+            "example": 1500000
+          },
+          "tanggal": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-03-02"
+          },
+          "metode_pembayaran": {
+            "type": "string",
+            "example": "Transfer",
+            "nullable": true
+          },
+          "catatan": {
+            "type": "string",
+            "nullable": true
+          },
+          "terhubung": {
+            "type": "string",
+            "example": "gaji",
+            "nullable": true,
+            "enum": [
+              "gaji",
+              "stok"
+            ],
+            "description": "Asal pengeluaran: gaji, stok, atau null (pengeluaran biasa)"
+          }
+        }
+      },
+      "StockInData": {
+        "type": "object",
+        "properties": {
+          "barang": {
+            "$ref": "#/components/schemas/Item"
+          },
+          "pergerakan": {
+            "$ref": "#/components/schemas/StockMovement"
+          },
+          "pengeluaran": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ExpenseRecord"
+              }
+            ],
+            "nullable": true
+          }
+        }
+      },
+      "StockOutData": {
+        "type": "object",
+        "properties": {
+          "barang": {
+            "$ref": "#/components/schemas/Item"
+          },
+          "pergerakan": {
+            "$ref": "#/components/schemas/StockMovement"
+          }
+        }
+      },
+      "MovementsData": {
+        "type": "object",
+        "properties": {
+          "barang": {
+            "$ref": "#/components/schemas/Item"
+          },
+          "riwayat": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockMovement"
+            }
+          }
+        }
+      },
+      "DeleteItemData": {
+        "type": "object",
+        "properties": {
+          "id_item": {
+            "type": "integer",
+            "example": 1
+          },
+          "dinonaktifkan": {
+            "type": "boolean",
+            "example": true
+          }
+        }
+      },
+      "Income": {
+        "type": "object",
+        "properties": {
+          "id_income": {
+            "type": "integer",
+            "example": 1
+          },
+          "id_user": {
+            "type": "integer",
+            "example": 1
+          },
+          "sumber": {
+            "type": "string",
+            "example": "Potong rambut"
+          },
+          "jumlah": {
+            "type": "number",
+            "example": 5000000
+          },
+          "tanggal": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-03-05"
+          },
+          "metode_pembayaran": {
+            "type": "string",
+            "example": "Cash",
+            "nullable": true
+          },
+          "catatan": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "IncomeInput": {
+        "type": "object",
+        "properties": {
+          "sumber": {
+            "type": "string",
+            "example": "Potong rambut",
+            "maxLength": 100
+          },
+          "jumlah": {
+            "type": "number",
+            "example": 5000000,
+            "minimum": 0,
+            "exclusiveMinimum": true
+          },
+          "tanggal": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-03-05"
+          },
+          "metode_pembayaran": {
+            "type": "string",
+            "example": "Cash",
+            "maxLength": 50
+          },
+          "catatan": {
+            "type": "string",
+            "example": "Pemasukan harian"
+          }
+        },
+        "required": [
+          "sumber",
+          "jumlah",
+          "tanggal"
+        ]
+      },
+      "IncomeList": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "example": 5000000
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Income"
+            }
+          }
+        }
+      },
+      "ExpenseInput": {
+        "type": "object",
+        "properties": {
+          "nama_pengeluaran": {
+            "type": "string",
+            "example": "Sewa Maret",
+            "maxLength": 150
+          },
+          "kategori": {
+            "type": "string",
+            "example": "Sewa",
+            "enum": [
+              "Sewa",
+              "Listrik dan Air",
+              "Peralatan",
+              "Perlengkapan",
+              "Pembelian Barang",
+              "Lainnya"
+            ],
+            "description": "Kategori Gaji hanya dibuat sistem"
+          },
+          "jumlah": {
+            "type": "number",
+            "example": 1500000,
+            "minimum": 0,
+            "exclusiveMinimum": true
+          },
+          "tanggal": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-03-02"
+          },
+          "metode_pembayaran": {
+            "type": "string",
+            "example": "Transfer",
+            "maxLength": 50
+          },
+          "catatan": {
+            "type": "string",
+            "example": "Bayar sewa ruko"
+          }
+        },
+        "required": [
+          "nama_pengeluaran",
+          "kategori",
+          "jumlah",
+          "tanggal"
+        ]
+      },
+      "ExpenseList": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "example": 1500000
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Expense"
+            }
+          }
+        }
+      },
+      "DeleteIncomeData": {
+        "type": "object",
+        "properties": {
+          "id_income": {
+            "type": "integer",
+            "example": 1
+          }
+        }
+      },
+      "DeleteExpenseData": {
+        "type": "object",
+        "properties": {
+          "id_expense": {
+            "type": "integer",
+            "example": 1
+          }
+        }
+      },
+      "SalaryPayment": {
+        "type": "object",
+        "properties": {
+          "id_salary_payment": {
+            "type": "integer",
+            "example": 1
+          },
+          "id_barber": {
+            "type": "integer",
+            "example": 1
+          },
+          "id_expense": {
+            "type": "integer",
+            "example": 7
+          },
+          "periode_gaji": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-03-01"
+          },
+          "jumlah_gaji": {
+            "type": "number",
+            "example": 3300000
+          },
+          "status": {
+            "type": "string",
+            "example": "Sudah Dibayar"
+          },
+          "tanggal_pembayaran": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-03-28"
+          },
+          "nama": {
+            "type": "string",
+            "example": "Budi Santoso"
+          }
+        }
+      },
+      "SalaryPaymentCreate": {
+        "type": "object",
+        "properties": {
+          "id_barber": {
+            "type": "integer",
+            "example": 1,
+            "minimum": 1
+          },
+          "periode": {
+            "type": "string",
+            "example": "2026-03",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+            "description": "Format YYYY-MM"
+          },
+          "tanggal_pembayaran": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-03-28",
+            "description": "Opsional, bawaan hari ini"
+          }
+        },
+        "required": [
+          "id_barber",
+          "periode"
+        ]
+      },
+      "SalaryPaymentCreated": {
+        "type": "object",
+        "properties": {
+          "id_salary_payment": {
+            "type": "integer",
+            "example": 1
+          },
+          "id_barber": {
+            "type": "integer",
+            "example": 1
+          },
+          "id_expense": {
+            "type": "integer",
+            "example": 7
+          },
+          "periode_gaji": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-03-01"
+          },
+          "jumlah_gaji": {
+            "type": "number",
+            "example": 3300000
+          },
+          "status": {
+            "type": "string",
+            "example": "Sudah Dibayar"
+          },
+          "tanggal_pembayaran": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-03-28"
+          },
+          "nama": {
+            "type": "string",
+            "example": "Budi Santoso"
+          },
+          "pengeluaran": {
+            "$ref": "#/components/schemas/ExpenseRecord"
+          }
+        }
+      },
+      "SalaryPaymentUpdate": {
+        "type": "object",
+        "properties": {
+          "tanggal_pembayaran": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-03-30"
+          }
+        },
+        "required": [
+          "tanggal_pembayaran"
+        ]
+      },
+      "SalaryPaymentList": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "example": 3300000
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalaryPayment"
+            }
+          }
+        }
+      },
+      "SalaryOverviewItem": {
+        "type": "object",
+        "properties": {
+          "id_barber": {
+            "type": "integer",
+            "example": 1
+          },
+          "nama": {
+            "type": "string",
+            "example": "Budi Santoso"
+          },
+          "foto": {
+            "type": "string",
+            "nullable": true
+          },
+          "status_aktif": {
+            "type": "boolean",
+            "example": true
+          },
+          "periode": {
+            "type": "string",
+            "example": "2026-03"
+          },
+          "gaji": {
+            "type": "number",
+            "example": 3300000
+          },
+          "status": {
+            "type": "string",
+            "example": "Belum Dibayar",
+            "enum": [
+              "Belum Dibayar",
+              "Sudah Dibayar"
+            ]
+          },
+          "id_salary_payment": {
+            "type": "integer",
+            "example": 1,
+            "nullable": true
+          },
+          "tanggal_pembayaran": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-03-28",
+            "nullable": true
+          }
+        }
+      },
+      "SalaryOverview": {
+        "type": "object",
+        "properties": {
+          "periode": {
+            "type": "string",
+            "example": "2026-03"
+          },
+          "ringkasan": {
+            "type": "object",
+            "properties": {
+              "total_dibayar": {
+                "type": "number",
+                "example": 3300000
+              },
+              "jumlah_sudah_dibayar": {
+                "type": "integer",
+                "example": 1
+              },
+              "jumlah_belum_dibayar": {
+                "type": "integer",
+                "example": 2
+              }
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalaryOverviewItem"
+            }
+          }
+        }
+      },
+      "DeleteSalaryPaymentData": {
+        "type": "object",
+        "properties": {
+          "id_salary_payment": {
+            "type": "integer",
+            "example": 1
+          }
+        }
+      },
+      "Period": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-03-01"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-03-31"
+          }
+        }
+      },
+      "Dashboard": {
+        "type": "object",
+        "properties": {
+          "periode": {
+            "$ref": "#/components/schemas/Period"
+          },
+          "total_pemasukan": {
+            "type": "number",
+            "example": 5500000
+          },
+          "total_pengeluaran": {
+            "type": "number",
+            "example": 3800000
+          },
+          "keuntungan_bersih": {
+            "type": "number",
+            "example": 1700000
+          },
+          "ringkasan_gaji": {
+            "type": "object",
+            "properties": {
+              "total_dibayar": {
+                "type": "number",
+                "example": 3300000
+              },
+              "jumlah_sudah_dibayar": {
+                "type": "integer",
+                "example": 1
+              },
+              "periode_acuan": {
+                "type": "string",
+                "example": "2026-03"
+              },
+              "jumlah_belum_dibayar": {
+                "type": "integer",
+                "example": 0
+              }
+            }
+          },
+          "jumlah_karyawan_aktif": {
+            "type": "integer",
+            "example": 3
+          },
+          "total_jenis_barang": {
+            "type": "integer",
+            "example": 12
+          },
+          "stok_rendah": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id_item": {
+                  "type": "integer",
+                  "example": 1
+                },
+                "nama_barang": {
+                  "type": "string",
+                  "example": "Pomade"
+                },
+                "jumlah_stok": {
+                  "type": "integer",
+                  "example": 3
+                },
+                "stok_minimum": {
+                  "type": "integer",
+                  "example": 5
+                },
+                "satuan": {
+                  "type": "string",
+                  "example": "pcs"
+                }
+              }
+            }
+          },
+          "grafik_pendapatan": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "example": "2026-03-05"
+                },
+                "total": {
+                  "type": "number",
+                  "example": 5500000
+                }
+              }
+            }
+          }
+        }
+      },
+      "Report": {
+        "type": "object",
+        "properties": {
+          "periode": {
+            "$ref": "#/components/schemas/Period"
+          },
+          "pemasukan": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "number",
+                "example": 5500000
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Income"
+                }
+              }
+            }
+          },
+          "pengeluaran": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "number",
+                "example": 3800000
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ExpenseRecord"
+                }
+              }
+            }
+          },
+          "gaji": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "number",
+                "example": 3300000
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/SalaryPayment"
+                }
+              }
+            }
+          },
+          "ringkasan": {
+            "type": "object",
+            "properties": {
+              "total_pemasukan": {
+                "type": "number",
+                "example": 5500000
+              },
+              "total_pengeluaran": {
+                "type": "number",
+                "example": 3800000
+              },
+              "keuntungan_bersih": {
+                "type": "number",
+                "example": 1700000
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
